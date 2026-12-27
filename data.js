@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Mediqo — Demo Clinic Dataset & AI Triage Rules
+   Mediqo — Demo Clinic Dataset & Administrative Routing Rules
    ========================================================================== */
 
 (function (global) {
@@ -205,10 +205,10 @@
         { id: 'rf-bleeding', label: 'Unusual rash, gum bleeding, or persistent vomiting' }
       ],
       prepChecklist: [
-        'Record latest thermometer reading and time of last antipyretic (paracetamol)',
-        'Bring any recent CBC / dengue NS1 / rapid test reports',
-        'Carry current medication list and drug allergy details',
-        'Offer surgical mask at reception and maintain hydration while waiting'
+        'Note latest thermometer reading (if available) and any recent medications reported',
+        'Collect any recent CBC / lab reports patient brought along',
+        'Record current medication list and patient-reported drug allergies',
+        'Offer a mask at reception and seat patient comfortably while awaiting staff check'
       ]
     },
     {
@@ -225,10 +225,10 @@
         { id: 'rf-rest-pain', label: 'Pressure lasting more than 10 minutes at rest' }
       ],
       prepChecklist: [
-        'Prioritize immediate BP, SpO2, and pulse check at triage bay',
-        'Queue 12-lead ECG immediately before consultation',
-        'Collect past cardiac history, cholesterol/sugar reports, and blood thinners',
-        'Seat patient immediately — do not leave unattended in general lobby'
+        'Alert nursing/clinical staff immediately for review per clinic protocol',
+        'Confirm with duty clinician whether diagnostic room prep is needed',
+        'Gather any prior reports or medication list patient brought along',
+        'Seat patient near the reception/nursing desk; escalate emergency signs to 108 / 112'
       ]
     },
     {
@@ -245,10 +245,10 @@
         { id: 'rf-rapid', label: 'Rapidly spreading rash after new drug or bite' }
       ],
       prepChecklist: [
-        'Note any new medications, skincare products, or food exposures in last 72h',
-        'Take clear daylight photo of affected area prior to soothing cream',
-        'List timing and dose of any antihistamine or steroid already taken',
-        'Check prior allergy card or dermatology prescription'
+        'Note any new medications, skincare products, or exposures reported in last 72h',
+        'Collect any prior photos or referral notes patient wishes to share with the clinician',
+        'Log any recent medications reported by the patient for clinician review',
+        'Check prior allergy card or dermatology prescription on file'
       ]
     },
     {
@@ -265,9 +265,9 @@
         { id: 'rf-lethargy', label: 'Unusual irritability, lethargy, or bluish lips' }
       ],
       prepChecklist: [
-        'Bring child vaccination booklet and latest weight record',
-        'Record fever onset, cough pattern (barking vs. wet), and fluid intake',
-        'Note any syrups or nebulization doses given today with exact timing',
+        'Request child vaccination booklet and prior visit records',
+        'Note parent-reported onset date and visit reason for the clinician',
+        'Log any medications parent reports giving today for staff review',
         'Seat family in quiet pediatric waiting corner'
       ]
     },
@@ -285,10 +285,10 @@
         { id: 'rf-weightbear', label: 'Unable to bear weight or move affected limb' }
       ],
       prepChecklist: [
-        'Bring any previous X-ray, MRI, or bone density reports on film/PDF',
-        'List painkillers or topical gels used in the last 48 hours',
+        'Request any previous imaging reports (film/PDF) brought by patient',
+        'Note any recent medications reported by the patient',
         'Provide wheelchair assistance at reception if mobility is limited',
-        'Note exact injury date or activity triggering flare-up'
+        'Note patient-reported injury date or visit context'
       ]
     },
     {
@@ -304,9 +304,9 @@
         { id: 'rf-new-pain', label: 'New chest pain, breathlessness, or blurred vision' }
       ],
       prepChecklist: [
-        'Pull latest lab panel (HbA1c, lipid profile, thyroid, CBC) from EHR/WhatsApp',
-        'Check patient home BP/glucose log for past 7 days',
-        'Confirm remaining tablet count for prescription refill duration',
+        'Pull latest lab panel (HbA1c, lipid profile, thyroid, CBC) from clinic records',
+        'Collect patient home BP/glucose log if brought along',
+        'Confirm remaining tablet count for clinician refill review',
         'Verify preferred pharmacy or clinic dispensary pickup'
       ]
     }
@@ -349,7 +349,7 @@
         checkInTime: '09:18 AM',
         status: 'in_consultation',
         risk: 'low',
-        source: 'AI Triage',
+        source: 'Admin Intake',
         followUpSent: false,
         notes: 'ECG completed at bay 1, vitals handed to Dr. Kulkarni.'
       },
@@ -501,7 +501,7 @@
         checkInTime: '10:19 AM',
         status: 'waiting',
         risk: 'low',
-        source: 'AI Triage',
+        source: 'Admin Intake',
         followUpSent: false,
         notes: 'Seated near nursing station; repeat BP in 10 min.'
       },
@@ -560,7 +560,7 @@
         checkInTime: '10:12 AM',
         status: 'waiting',
         risk: 'low',
-        source: 'AI Triage',
+        source: 'Admin Intake',
         followUpSent: false,
         notes: 'Temp 100.6°F; awaiting room 201.'
       },
@@ -657,7 +657,7 @@
         checkInTime: '09:38 AM',
         status: 'in_consultation',
         risk: 'low',
-        source: 'AI Triage',
+        source: 'Admin Intake',
         followUpSent: false,
         notes: 'SpO2 97% at desk; nebulizer bay prepped.'
       },
@@ -676,7 +676,7 @@
         checkInTime: '10:06 AM',
         status: 'waiting',
         risk: 'low',
-        source: 'AI Triage',
+        source: 'Admin Intake',
         followUpSent: false,
         notes: 'ECG strip attached to chart.'
       },
@@ -828,13 +828,13 @@
       },
       {
         id: 'rule-feedback',
-        name: 'Post-Visit Feedback & Rx Follow-up',
+        name: 'Post-Visit Feedback & Follow-up',
         channel: 'WhatsApp',
         timing: '2 hours after visit',
         enabled: false,
         deliveryRate: '95%',
         responseRate: '44% rated 4.8/5',
-        template: 'Thank you for visiting {clinic_name}, {patient_name}. How was your consultation with {doctor_name}? Rate 1–5. Reply HELP anytime for prescription queries.'
+        template: 'Thank you for visiting {clinic_name}, {patient_name}. How was your visit with {doctor_name}? Rate 1–5. Reply HELP anytime for front-desk or scheduling support.'
       }
     ];
   }

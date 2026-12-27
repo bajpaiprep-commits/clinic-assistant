@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Mediqo — AI Clinic Front-Desk Assistant Application Logic
+   Mediqo — Clinic Front-Desk Administrative Assistant Application Logic
    ========================================================================== */
 
 (function () {
@@ -344,18 +344,18 @@
     if (view === 'queue') {
       eyebrow.textContent = `${branch.name} (${branch.code}) · ${branch.hours}`;
       title.textContent = "Today's Queue";
-      subtitle.textContent = 'Live patient tokens, triage urgency, and one-click front-desk visit flow.';
+      subtitle.textContent = 'Live patient tokens, staff-reviewed routing priority, and one-click front-desk visit flow.';
       actions.innerHTML = `
-        <button type="button" class="btn btn-secondary" id="queue-to-triage-btn">AI Triage Intake</button>
+        <button type="button" class="btn btn-secondary" id="queue-to-triage-btn">Admin Intake &amp; Routing</button>
         <button type="button" class="btn btn-primary" id="open-walkin-btn">+ Walk-in Registration</button>
       `;
       document.getElementById('queue-to-triage-btn').addEventListener('click', () => navigate('triage'));
       document.getElementById('open-walkin-btn').addEventListener('click', openWalkInModal);
       renderQueueView(body);
     } else if (view === 'triage') {
-      eyebrow.textContent = `${branch.name} · Front-Desk Clinical Intake`;
-      title.textContent = 'AI Triage Intake';
-      subtitle.textContent = 'Simulate symptom screening to route patients by urgency, specialty, and pre-visit prep.';
+      eyebrow.textContent = `${branch.name} · Front-Desk Administrative Intake`;
+      title.textContent = 'Admin Intake & Routing';
+      subtitle.textContent = 'Structured intake for scheduling, department routing, pre-visit prep, and human-reviewed escalation.';
       actions.innerHTML = `
         <button type="button" class="btn btn-secondary" id="triage-reset-btn">Clear Intake Form</button>
       `;
@@ -606,7 +606,7 @@
           </div>
           <div class="toolbar-controls">
             <label for="queue-search-input" class="sr-only">Search queue</label>
-            <input type="search" id="queue-search-input" class="search-input" placeholder="Search token, name, symptom…" value="${esc(ui.queueSearch)}" />
+            <input type="search" id="queue-search-input" class="search-input" placeholder="Search token, name, visit reason…" value="${esc(ui.queueSearch)}" />
             <label for="queue-status-select" class="sr-only">Filter by status</label>
             <select id="queue-status-select" class="control-select">
               <option value="all" ${ui.queueStatusFilter === 'all' ? 'selected' : ''}>All Statuses</option>
@@ -623,8 +623,8 @@
             <thead>
               <tr>
                 <th>Token</th>
-                <th>Patient &amp; Complaint</th>
-                <th>Triage</th>
+                <th>Patient &amp; Visit Reason</th>
+                <th>Routing Priority</th>
                 <th>Doctor</th>
                 <th>Slot / Check-in</th>
                 <th>Risk / Follow-up</th>
@@ -748,20 +748,20 @@
             </select>
           </div>
           <div class="form-field">
-            <label class="form-label" for="wi-tier">Triage Urgency</label>
+            <label class="form-label" for="wi-tier">Staff-Reviewed Routing Priority</label>
             <select id="wi-tier" class="select">
               <option value="routine">Routine</option>
               <option value="priority" selected>Priority</option>
-              <option value="urgent">Urgent</option>
+              <option value="urgent">Urgent (Staff Review)</option>
             </select>
           </div>
           <div class="form-field full">
-            <label class="form-label" for="wi-complaint">Chief Complaint *</label>
+            <label class="form-label" for="wi-complaint">Visit Reason *</label>
             <input id="wi-complaint" class="input" type="text" required placeholder="e.g., Fever since yesterday evening" />
           </div>
           <div class="form-field full">
             <label class="form-label" for="wi-notes">Front-Desk Notes (Optional)</label>
-            <textarea id="wi-notes" class="textarea" placeholder="Vitals, accompanying family member, allergy note…"></textarea>
+            <textarea id="wi-notes" class="textarea" placeholder="Accompanying family member, prior reports brought, preferred timing…"></textarea>
           </div>
           <div class="modal-actions form-field full" style="grid-column: 1 / -1;">
             <button type="button" class="btn btn-secondary" id="wi-cancel">Cancel</button>
@@ -816,7 +816,7 @@
   }
 
   /* ========================================================================
-     VIEW 2: AI Triage Intake
+     VIEW 2: Admin Intake & Routing
      ======================================================================== */
   function evaluateTriage(intake, branchId) {
     const complaint = DATA.TRIAGE_COMPLAINTS.find((c) => c.id === intake.complaintId) || DATA.TRIAGE_COMPLAINTS[0];
@@ -826,35 +826,35 @@
     const reasons = [];
 
     let score = complaint.baseScore;
-    reasons.push(`Base acuity for ${complaint.title} (${complaint.specialty})`);
+    reasons.push(`Default department mapping for ${complaint.title} (${complaint.specialty})`);
 
     if (checkedRedFlags.length > 0) {
       score += 5 + (checkedRedFlags.length - 1);
-      reasons.push(`${checkedRedFlags.length} red-flag warning${checkedRedFlags.length > 1 ? 's' : ''} toggled (${checkedRedFlags.map((r) => r.label.split(' ')[0]).join(', ')}…)`);
+      reasons.push(`${checkedRedFlags.length} escalation flag${checkedRedFlags.length > 1 ? 's' : ''} checked for immediate staff review (${checkedRedFlags.map((r) => r.label.split(' ')[0]).join(', ')}…)`);
     }
 
     if (age < 5 || age >= 65) {
       score += 2;
-      reasons.push(`Vulnerable age band (${age} yrs) adds +2 priority weight`);
+      reasons.push(`Age band (${age} yrs) adds +2 administrative routing weight`);
     } else if (age < 12) {
       score += 1;
-      reasons.push(`Pediatric age consideration (${age} yrs) adds +1 weight`);
+      reasons.push(`Pediatric age consideration (${age} yrs) adds +1 routing weight`);
     }
 
     if (severity >= 8) {
       score += 3;
-      reasons.push(`High self-reported severity (${severity}/10)`);
+      reasons.push(`High patient-reported discomfort (${severity}/10) flagged for staff review`);
     } else if (severity >= 5) {
       score += 1;
-      reasons.push(`Moderate symptom severity (${severity}/10)`);
+      reasons.push(`Moderate patient-reported discomfort (${severity}/10)`);
     }
 
     if (intake.duration === 'lt24' && complaint.id === 'chest') {
       score += 2;
-      reasons.push('Acute onset (< 24 hours) for cardiac-adjacent symptom');
+      reasons.push('Short onset window (< 24 hours) noted for staff review');
     } else if (intake.duration === '4-7d' || intake.duration === 'gt1w') {
       score += 1;
-      reasons.push('Prolonged symptom duration warrants prompt physician review');
+      reasons.push('Extended duration noted — staff may offer an earlier slot');
     }
 
     let tier = 'routine';
@@ -879,14 +879,14 @@
 
     const displayScore = Math.min(10, Math.max(1, score));
     const etaNote = tier === 'urgent'
-      ? 'Immediate nursing triage · target wait < 10 min'
+      ? 'Hold for immediate clinic staff / clinician review'
       : tier === 'priority'
-        ? 'Same-day priority queue · target wait < 25 min'
-        : 'Standard slot · next available consultation';
+        ? 'Suggested priority queue · pending staff confirmation'
+        : 'Standard scheduling · next open appointment slot';
 
     const patientLabel = intake.patientName.trim() || 'Patient';
     const branch = getBranchById(branchId);
-    const whatsappSummary = `Mediqo Intake Summary (${branch.name})\nPatient: ${patientLabel} (${age}y)\nComplaint: ${complaint.title}\nTriage Tier: ${formatTierLabel(tier).toUpperCase()}\nRecommended: ${recommendedDoc.name} (${recommendedDoc.specialty}) · ${recommendedDoc.nextSlot}\nPrep: Please carry recent reports & current meds.`;
+    const whatsappSummary = `Mediqo Admin Intake Summary (${branch.name})\nPatient: ${patientLabel} (${age}y)\nVisit Reason: ${complaint.title}\nRouting Priority: ${formatTierLabel(tier).toUpperCase()} (pending staff review)\nSuggested Doctor: ${recommendedDoc.name} (${recommendedDoc.specialty}) · ${recommendedDoc.nextSlot}\nPrep: Please carry recent reports & current meds.\nNote: Non-clinical demo summary. For emergencies call 108 / 112.`;
 
     return {
       complaint,
@@ -907,13 +907,24 @@
     const res = evaluateTriage(t, branch.id);
 
     container.innerHTML = `
+      <div class="non-clinical-notice" role="note" aria-label="Non-clinical notice">
+        <svg class="non-clinical-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div>
+          <strong>Non-Clinical Notice:</strong> Administrative demo only — does not diagnose, triage clinically, or recommend treatment. All routing priorities require clinic staff / clinician review. For emergencies, call <strong>108 / 112</strong> immediately.
+        </div>
+      </div>
+
       <div class="triage-layout">
         <!-- Left: Intake Form -->
-        <section class="panel" aria-label="Symptom intake form">
+        <section class="panel" aria-label="Administrative intake form">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Patient Symptom Intake</h2>
-              <p class="panel-subtitle">Complete during phone, WhatsApp, or reception walk-in screening.</p>
+              <h2 class="panel-title">Front-Desk Administrative Intake</h2>
+              <p class="panel-subtitle">Capture visit details during phone, WhatsApp, or reception walk-in check-in.</p>
             </div>
           </div>
           <div class="panel-body stack-md">
@@ -936,7 +947,7 @@
                 </div>
               </div>
               <div class="form-field">
-                <label class="form-label" for="tr-duration">Symptom Duration</label>
+                <label class="form-label" for="tr-duration">Reported Duration</label>
                 <select id="tr-duration" class="select">
                   <option value="lt24" ${t.duration === 'lt24' ? 'selected' : ''}>Less than 24 hours</option>
                   <option value="1-3d" ${t.duration === '1-3d' ? 'selected' : ''}>1 – 3 days</option>
@@ -948,7 +959,7 @@
             </div>
 
             <div class="stack-sm">
-              <span class="form-label">Chief Complaint</span>
+              <span class="form-label">Visit Category / Reason</span>
               <div class="complaint-grid">
                 ${DATA.TRIAGE_COMPLAINTS.map((c) => `
                   <button type="button" class="complaint-btn ${t.complaintId === c.id ? 'active' : ''}" data-complaint="${esc(c.id)}">
@@ -961,7 +972,7 @@
 
             <div class="form-field">
               <div class="slider-item-head">
-                <label class="form-label" for="tr-severity">Pain / Discomfort Severity</label>
+                <label class="form-label" for="tr-severity">Patient-Reported Discomfort (Optional)</label>
                 <span class="range-value" id="tr-severity-val">${esc(t.severity)} / 10</span>
               </div>
               <div class="range-row">
@@ -972,7 +983,7 @@
             </div>
 
             <div class="stack-sm">
-              <span class="form-label">Red-Flag Warning Signs (Toggle any present)</span>
+              <span class="form-label">Escalation Flags (Check any reported — requires staff / clinician review)</span>
               <div class="redflag-list">
                 ${res.complaint.redFlags.map((rf) => {
                   const checked = Boolean(t.redFlags[rf.id]);
@@ -987,34 +998,34 @@
             </div>
 
             <div class="form-field">
-              <label class="form-label" for="tr-notes">Additional Intake Notes</label>
-              <textarea id="tr-notes" class="textarea" placeholder="Recent vitals, medications taken, travel history…">${esc(t.notes)}</textarea>
+              <label class="form-label" for="tr-notes">Additional Front-Desk Notes</label>
+              <textarea id="tr-notes" class="textarea" placeholder="Reception notes, prior reports brought, preferred timing…">${esc(t.notes)}</textarea>
             </div>
           </div>
         </section>
 
-        <!-- Right: Live AI Triage Result -->
-        <aside class="panel triage-result" aria-label="AI triage recommendation">
+        <!-- Right: Staff-Reviewed Routing Summary -->
+        <aside class="panel triage-result" aria-label="Suggested administrative routing summary">
           <div class="triage-banner tier-${esc(res.tier)}">
             <div>
-              <div class="triage-tier-eyebrow">Recommended Urgency Tier</div>
-              <div class="triage-tier-name">${esc(formatTierLabel(res.tier))}</div>
+              <div class="triage-tier-eyebrow">Staff-Reviewed Routing Priority</div>
+              <div class="triage-tier-name">${esc(formatTierLabel(res.tier))} <span class="tier-review-tag">· ${res.tier === 'urgent' ? 'Staff Review' : 'Pending Review'}</span></div>
               <div class="text-sm muted">${esc(res.etaNote)}</div>
             </div>
             <div class="triage-score">
               <div class="triage-score-num">${res.score}/10</div>
-              <div class="triage-score-label">Acuity index</div>
+              <div class="triage-score-label">Routing index</div>
             </div>
           </div>
           <div class="panel-body stack-md">
             ${res.tier === 'urgent' ? `
               <div class="urgent-alert">
-                <strong>Escalation Protocol:</strong> Alert duty physician immediately and route patient to the triage bay for vitals (BP, SpO2, pulse). If airway/chest distress worsens, initiate emergency hospital transfer.
+                <strong>Human-Reviewed Escalation:</strong> This demo does not triage clinically. Alert clinic staff or the duty clinician immediately for review per clinic protocol. For emergencies, call <strong>108 / 112</strong> immediately.
               </div>
             ` : ''}
 
             <div class="triage-section">
-              <span class="triage-section-label">Recommended Specialty &amp; Doctor</span>
+              <span class="triage-section-label">Suggested Department &amp; Doctor</span>
               <div class="recommendation-row">
                 <div>
                   <div class="doctor-cell-name">${esc(res.recommendedDoc.name)}</div>
@@ -1031,14 +1042,14 @@
             </div>
 
             <div class="triage-section">
-              <span class="triage-section-label">Triage Reasoning</span>
+              <span class="triage-section-label">Routing Factors (For Staff Review)</span>
               <ul class="reason-list">
                 ${res.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}
               </ul>
             </div>
 
             <div class="triage-section">
-              <span class="triage-section-label">Pre-Visit Prep Checklist</span>
+              <span class="triage-section-label">Front-Desk Prep Checklist</span>
               <div class="checklist">
                 ${res.complaint.prepChecklist.map((item, idx) => {
                   const key = `${res.complaint.id}-${idx}`;
@@ -1059,7 +1070,7 @@
             </div>
 
             <button type="button" class="btn btn-primary" id="book-recommended-btn" style="width: 100%; padding: 12px;">
-              Book Recommended Slot · ${esc(res.recommendedDoc.name)} (${esc(res.recommendedDoc.nextSlot)})
+              Book Suggested Slot · ${esc(res.recommendedDoc.name)} (${esc(res.recommendedDoc.nextSlot)})
             </button>
           </div>
         </aside>
@@ -1121,7 +1132,7 @@
     document.getElementById('book-recommended-btn').addEventListener('click', () => {
       const latestRes = evaluateTriage(ui.triage, branch.id);
       const token = generateNextToken(branch.id);
-      const patientName = ui.triage.patientName.trim() || 'Triage Intake Patient';
+      const patientName = ui.triage.patientName.trim() || 'Admin Intake Patient';
       const phone = ui.triage.phone.trim() || '+91 98450 10099';
       const nowStr = getNowTimeString();
 
@@ -1140,9 +1151,9 @@
         checkInTime: latestRes.tier === 'urgent' ? nowStr : '—',
         status: latestRes.tier === 'urgent' ? 'waiting' : 'scheduled',
         risk: 'low',
-        source: 'AI Triage',
+        source: 'Admin Intake',
         followUpSent: false,
-        notes: ui.triage.notes.trim() || `Acuity ${latestRes.score}/10 · ${latestRes.checkedRedFlags.length} red flag(s)`
+        notes: ui.triage.notes.trim() || `Routing index ${latestRes.score}/10 · ${latestRes.checkedRedFlags.length} escalation flag(s) · pending staff review`
       });
 
       // Also attach to first open slot for that doctor if available
@@ -1274,7 +1285,7 @@
         <div class="kpi-card is-spruce">
           <div class="kpi-top"><span class="kpi-label">Open Slots</span><span class="kpi-dot spruce"></span></div>
           <div class="kpi-value">${openSlots}</div>
-          <div class="kpi-meta">Ready for walk-ins or triage</div>
+          <div class="kpi-meta">Ready for walk-ins or intake</div>
         </div>
         <div class="kpi-card is-amber">
           <div class="kpi-top"><span class="kpi-label">Wrapped / No-Show</span><span class="kpi-dot amber"></span></div>
@@ -1411,11 +1422,11 @@
             <input id="ba-phone" class="input mono" type="tel" required placeholder="+91 98450 00000" value="+91 98" />
           </div>
           <div class="form-field">
-            <label class="form-label" for="ba-tier">Triage Priority</label>
+            <label class="form-label" for="ba-tier">Staff-Reviewed Routing Priority</label>
             <select id="ba-tier" class="select">
               <option value="routine">Routine</option>
               <option value="priority">Priority</option>
-              <option value="urgent">Urgent</option>
+              <option value="urgent">Urgent (Staff Review)</option>
             </select>
           </div>
           <div class="form-field full">
@@ -1966,11 +1977,11 @@
               <span class="tier-price">${formatMoney(COMMERCIAL.pilotPriceInr)}</span>
               <span class="tier-price-unit">/ 4-week pilot</span>
             </div>
-            <p class="tier-desc">Low-friction rollout for 1 clinic to prove no-show recovery and faster front-desk triage before committing annually.</p>
+            <p class="tier-desc">Low-friction rollout for 1 clinic to prove no-show recovery and smoother front-desk intake before committing annually.</p>
             <ul class="tier-features">
               <li>1 clinic setup with full front-desk onboarding</li>
               <li>WhatsApp booking &amp; automated reminder flows</li>
-              <li>AI triage intake &amp; specialty routing setup</li>
+              <li>Admin intake &amp; scheduling routing setup</li>
               <li>End-of-pilot utilization &amp; no-show ROI report</li>
             </ul>
             <button type="button" class="btn btn-primary" id="card-launch-pilot-btn">
@@ -1992,7 +2003,7 @@
               <li>Unlimited doctors &amp; front-desk staff seats</li>
               <li>Unlimited WhatsApp / SMS reminder rules</li>
               <li>Live queue board, walk-in tokens &amp; CSV export</li>
-              <li>Continuous triage rule &amp; message tuning</li>
+              <li>Continuous routing &amp; message template tuning</li>
             </ul>
             <button type="button" class="btn btn-secondary" id="card-select-sub-btn">Estimate Subscription ROI ↓</button>
           </article>
@@ -2193,7 +2204,7 @@
 
     openModal({
       title: 'Launch 4-Week Clinic Pilot',
-      subtitle: `${formatMoney(COMMERCIAL.pilotPriceInr)} flat for 4 weeks · WhatsApp booking & AI triage setup (then ${formatMoney(COMMERCIAL.monthlyPerClinicInr)}/clinic/mo)`,
+      subtitle: `${formatMoney(COMMERCIAL.pilotPriceInr)} flat for 4 weeks · WhatsApp booking & admin intake setup (then ${formatMoney(COMMERCIAL.monthlyPerClinicInr)}/clinic/mo)`,
       html: `
         <form id="pilot-form" class="form-grid">
           <div class="form-field full">
@@ -2291,8 +2302,8 @@
       'Age',
       'Gender',
       'Phone',
-      'Complaint',
-      'Triage Tier',
+      'Visit Reason',
+      'Routing Priority (Staff-Reviewed)',
       'Doctor',
       'Specialty',
       'Scheduled Time',
